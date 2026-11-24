@@ -1,0 +1,24 @@
+name = "screentime"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+# Serves the site on your own domain. The noahpipes.dev zone must be on your Cloudflare account.
+routes = [
+  { pattern = "screentime.noahpipes.dev", custom_domain = true }
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "screentime"
+# Replace with the id printed by `npx wrangler d1 create screentime`
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+# Secrets (set with `npx wrangler secret put <NAME>`, never commit them):
+#   PASSPHRASE      - the viewing passphrase
+#   SESSION_SECRET  - long random string used to sign login cookies

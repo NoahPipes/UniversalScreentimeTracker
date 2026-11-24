@@ -1,0 +1,213 @@
+#Requires -Version 5.1
+<#
+  Screentime agent for Windows.
+
+  Every few seconds it records which app is in the foreground, skipping time when the PC is
+  idle (no keyboard/mouse input for 5 minutes) or locked. Running daily totals per app are kept
+  in %LOCALAPPDATA%\ScreentimeAgent\state.json and uploaded every 10 minutes.
+
+  Installed by install.ps1 as a per-user scheduled task that starts hidden at logon.
+#>
+
+$ErrorActionPreference = 'Stop'
+
+$Root       = Join-Path $env:LOCALAPPDATA 'ScreentimeAgent'
+$ConfigPath = Join-Path $Root 'config.json'
+$StatePath  = Join-Path $Root 'state.json'
+$LogPath    = Join-Path $Root 'agent.log'
+
+$TickSeconds    = 5
+$IdleLimitMs    = 5 * 60 * 1000
+$SyncEvery      = [TimeSpan]::FromMinutes(10)
+$SaveEvery      = [TimeSpan]::FromMinutes(1)
+$KeepDays       = 3
+$IgnoredProcs   = @('LockApp', 'Idle', 'ScreenClippingHost')
+
+function Write-Log([string]$msg) {
+    try {
+        if ((Test-Path $LogPath) -and (Get-Item $LogPath).Length -gt 512KB) {
+            Move-Item $LogPath "$LogPath.old" -Force
+        }
+        Add-Content -Path $LogPath -Value ("{0:yyyy-MM-dd HH:mm:ss}  {1}" -f (Get-Date), $msg)
+    } catch { }
+}
+
+# Only one copy per user session.
+$mutex = New-Object System.Threading.Mutex($false, 'Local\ScreentimeAgent')
+if (-not $mutex.WaitOne(0)) { exit 0 }
+
+Add-Type -TypeDefinition @'
+using System;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+
+public static class StNative {
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+    public delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumProc cb, IntPtr lParam);
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
+    [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO lii);
+
+    public static uint IdleMs() {
+        LASTINPUTINFO l = new LASTINPUTINFO();
+        l.cbSize = (uint)Marshal.SizeOf(l);
+        if (!GetLastInputInfo(ref l)) return 0;
+        return unchecked((uint)Environment.TickCount - l.dwTime);
+    }
+
+    // PID of the foreground app. Store/UWP apps are hosted in ApplicationFrameHost,
+    // so look through its child windows for the real app process.
+    public static uint ForegroundPid() {
+        IntPtr h = GetForegroundWindow();
+        if (h == IntPtr.Zero) return 0;
+        uint pid;
+        GetWindowThreadProcessId(h, out pid);
+        try {
+            Process p = Process.GetProcessById((int)pid);
+            if (p.ProcessName == "ApplicationFrameHost") {
+                uint found = 0;
+                EnumChildWindows(h, delegate(IntPtr c, IntPtr l) {
+                    uint cp;
+                    GetWindowThreadProcessId(c, out cp);
+                    if (cp != pid) { found = cp; return false; }
+                    return true;
+                }, IntPtr.Zero);
+                if (found != 0) return found;
+            }
+        } catch { }
+        return pid;
+    }
+}
+'@
+
+# ---------- config & state ----------
+
+if (-not (Test-Path $ConfigPath)) { Write-Log "missing $ConfigPath, exiting"; exit 1 }
+$Config = Get-Content $ConfigPath -Raw | ConvertFrom-Json
+$Server = $Config.server.TrimEnd('/')
+$Token  = $Config.token
+
+# $State: @{ days = @{ 'yyyy-MM-dd' = @{ exeName = @{ name = '...'; seconds = 123.0 } } }; lastSyncedDay = '...' }
+function Load-State {
+    $s = @{ days = @{}; lastSyncedDay = $null }
+    if (Test-Path $StatePath) {
+        try {
+            $raw = Get-Content $StatePath -Raw | ConvertFrom-Json
+            $s.lastSyncedDay = $raw.lastSyncedDay
+            foreach ($d in $raw.days.PSObject.Properties) {
+                $apps = @{}
+                foreach ($a in $d.Value.PSObject.Properties) {
+                    $apps[$a.Name] = @{ name = [string]$a.Value.name; seconds = [double]$a.Value.seconds }
+                }
+                $s.days[$d.Name] = $apps
+            }
+        } catch { Write-Log "could not read state, starting fresh: $_" }
+    }
+    return $s
+}
+
+function Save-State {
+    $tmp = "$StatePath.tmp"
+    ConvertTo-Json -InputObject $State -Depth 6 -Compress | Set-Content -Path $tmp -Encoding UTF8
+    Move-Item $tmp $StatePath -Force
+}
+
+function Prune-State {
+    $cutoff = (Get-Date).Date.AddDays(-($KeepDays - 1)).ToString('yyyy-MM-dd')
+    foreach ($k in @($State.days.Keys)) { if ($k -lt $cutoff) { $State.days.Remove($k) } }
+}
+
+# ---------- tracking ----------
+
+$NameCache = @{}
+function Get-FriendlyName($proc) {
+    $key = $proc.ProcessName
+    if ($NameCache.ContainsKey($key)) { return $NameCache[$key] }
+    $name = $null
+    try { $name = $proc.MainModule.FileVersionInfo.FileDescription } catch { }
+    if ([string]::IsNullOrWhiteSpace($name)) { $name = $key }
+    $name = $name.Trim()
+    $NameCache[$key] = $name
+    return $name
+}
+
+function Add-ForegroundTime([double]$seconds) {
+    if ([StNative]::IdleMs() -ge $IdleLimitMs) { return }
+    $procId = [StNative]::ForegroundPid()
+    if ($procId -eq 0) { return }
+    $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue
+    if (-not $proc -or $IgnoredProcs -contains $proc.ProcessName) { return }
+
+    $day = (Get-Date).ToString('yyyy-MM-dd')
+    if (-not $State.days.ContainsKey($day)) { $State.days[$day] = @{} }
+    $apps = $State.days[$day]
+    $id = $proc.ProcessName.ToLowerInvariant()
+    if (-not $apps.ContainsKey($id)) { $apps[$id] = @{ name = (Get-FriendlyName $proc); seconds = 0.0 } }
+    $apps[$id].seconds += $seconds
+}
+
+# ---------- upload ----------
+
+function Sync-Usage {
+    $today = (Get-Date).ToString('yyyy-MM-dd')
+    $yesterday = (Get-Date).Date.AddDays(-1).ToString('yyyy-MM-dd')
+    $sendDays = @($today)
+    # Send yesterday's final totals once after midnight.
+    if ($State.lastSyncedDay -ne $today -and $State.days.ContainsKey($yesterday)) { $sendDays = @($yesterday, $today) }
+
+    $days = New-Object System.Collections.Generic.List[object]
+    foreach ($d in $sendDays) {
+        $apps = New-Object System.Collections.Generic.List[object]
+        if ($State.days.ContainsKey($d)) {
+            foreach ($kv in $State.days[$d].GetEnumerator()) {
+                $sec = [math]::Round($kv.Value.seconds)
+                if ($sec -ge 1) { $apps.Add(@{ id = $kv.Key; name = $kv.Value.name; seconds = [int]$sec }) }
+            }
+        }
+        $days.Add(@{ day = $d; apps = $apps.ToArray() })
+    }
+    $body = ConvertTo-Json -InputObject @{ days = $days.ToArray() } -Depth 6 -Compress
+
+    try {
+        Invoke-RestMethod -Method Post -Uri "$Server/api/ingest" -TimeoutSec 30 `
+            -Headers @{ Authorization = "Bearer $Token" } -ContentType 'application/json; charset=utf-8' `
+            -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) | Out-Null
+        $State.lastSyncedDay = $today
+    } catch {
+        Write-Log "upload failed: $($_.Exception.Message)"
+    }
+}
+
+# ---------- main loop ----------
+
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+$State = Load-State
+Write-Log "agent started (pid $PID)"
+
+$clock = [System.Diagnostics.Stopwatch]::StartNew()
+$lastTick = $clock.Elapsed
+$lastSync = [TimeSpan]::Zero - $SyncEvery   # sync soon after start
+$lastSave = [TimeSpan]::Zero
+
+while ($true) {
+    Start-Sleep -Seconds $TickSeconds
+    $now = $clock.Elapsed
+    # Cap each step so time spent asleep/hibernated is never counted.
+    $step = [math]::Min(($now - $lastTick).TotalSeconds, $TickSeconds * 2)
+    $lastTick = $now
+
+    try { Add-ForegroundTime $step } catch { Write-Log "track error: $_" }
+
+    if ($now - $lastSync -ge $SyncEvery) {
+        $lastSync = $now
+        $lastSave = $now
+        try { Prune-State; Sync-Usage; Save-State } catch { Write-Log "sync error: $_" }
+    } elseif ($now - $lastSave -ge $SaveEvery) {
+        # Save locally every minute so a shutdown loses at most a minute of tracking.
+        $lastSave = $now
+        try { Save-State } catch { Write-Log "save error: $_" }
+    }
+}

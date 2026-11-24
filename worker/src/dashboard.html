@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Screentime</title>
+<style nonce="__NONCE__">
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --text: #1d1d1f; --muted: #6b6b70; --line: #e4e2dd;
+    --accent: #3b6fd8; --accent-soft: #dbe5fa; --warn: #b45309; --warn-soft: #fdf0dc; --ok: #15803d;
+    --android: #3b8a5a; --windows: #3b6fd8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141416; --card: #1e1e21; --text: #ececef; --muted: #9a9aa2; --line: #2e2e33;
+      --accent: #7ea2f0; --accent-soft: #26324d; --warn: #f0b467; --warn-soft: #3a2c17; --ok: #5cc784;
+      --android: #6cc292; --windows: #7ea2f0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-top: 16px; }
+  .hidden { display: none !important; }
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .link { background: none; border: 0; color: var(--muted); padding: 4px; }
+  .link:hover { color: var(--text); }
+
+  /* login */
+  #login { max-width: 360px; margin: 18vh auto 0; text-align: center; }
+  #login p { color: var(--muted); margin: 6px 0 20px; }
+  #login input { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
+  #login button { width: 100%; margin-top: 10px; padding: 12px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; }
+  #login-error { color: var(--warn); min-height: 1.4em; margin-top: 10px; }
+
+  /* filters */
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  select.chip { padding-right: 8px; }
+
+  /* totals */
+  .total { font-size: 40px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+  .sub { color: var(--muted); font-size: 14px; }
+  .split { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .dot.android { background: var(--android); } .dot.windows { background: var(--windows); } .dot.other { background: var(--muted); }
+
+  /* week chart */
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 150px; }
+  .wcol { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; cursor: pointer; border: 0; background: none; padding: 0; }
+  .wbar { width: 100%; max-width: 44px; border-radius: 6px 6px 2px 2px; background: var(--accent-soft); min-height: 2px; }
+  .wcol.sel .wbar { background: var(--accent); }
+  .wval { font-size: 12px; color: var(--muted); margin-bottom: 4px; white-space: nowrap; }
+  .wlab { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .wcol.sel .wlab { color: var(--text); font-weight: 600; }
+
+  /* app list */
+  .app { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .app:first-child { border-top: 0; }
+  .aname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .atime { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .abar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; display: flex; }
+  .abar span { display: block; height: 100%; }
+  .abar .android { background: var(--android); } .abar .windows { background: var(--windows); } .abar .other { background: var(--muted); }
+  .empty { color: var(--muted); padding: 8px 0; }
+
+  /* devices */
+  .dev { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .dev:first-child { border-top: 0; }
+  .stale { color: var(--warn); }
+  .fresh { color: var(--ok); }
+  .note { font-size: 13px; color: var(--muted); margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <section id="login" class="hidden">
+    <h1>Screentime</h1>
+    <p>Enter the passphrase to view.</p>
+    <form id="login-form" autocomplete="off">
+      <input id="pass" type="password" placeholder="Passphrase" autocapitalize="none" required>
+      <button type="submit">View</button>
+    </form>
+    <div id="login-error" role="alert"></div>
+  </section>
+
+  <section id="dash" class="hidden">
+    <div class="top">
+      <h1>Screentime</h1>
+      <button class="link" id="logout">Log out</button>
+    </div>
+
+    <div class="filters">
+      <select class="chip" id="device-filter" aria-label="Device"></select>
+    </div>
+
+    <div class="card">
+      <h2 id="day-title">Today</h2>
+      <div class="total" id="day-total">–</div>
+      <div class="split sub" id="day-split"></div>
+    </div>
+
+    <div class="card">
+      <h2>Last 7 days</h2>
+      <div class="week" id="week"></div>
+      <div class="note" id="week-avg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Apps</h2>
+      <div id="apps"></div>
+    </div>
+
+    <div class="card">
+      <h2>Devices</h2>
+      <div id="devices"></div>
+      <div class="note">Each device uploads on its own schedule (Android about hourly, Windows every 10 minutes while on). A device that hasn't synced in a while shows in orange.</div>
+    </div>
+  </section>
+</main>
+
+<script nonce="__NONCE__">
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { data: null, days: [], selDay: null, device: "all" };
+
+  function ymd(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function fmt(sec) {
+    sec = Math.round(sec);
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+    if (h > 0) return h + "h " + m + "m";
+    if (m > 0) return m + "m";
+    return sec > 0 ? "<1m" : "0m";
+  }
+  function ago(ts, now) {
+    if (!ts) return "never";
+    var s = now - ts;
+    if (s < 90) return "just now";
+    if (s < 3600) return Math.round(s / 60) + " min ago";
+    if (s < 86400 * 2) return Math.round(s / 3600) + " h ago";
+    return Math.round(s / 86400) + " days ago";
+  }
+  function platClass(p) { return p === "android" || p === "windows" ? p : "other"; }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function show(which) {
+    $("login").classList.toggle("hidden", which !== "login");
+    $("dash").classList.toggle("hidden", which !== "dash");
+  }
+
+  async function init() {
+    var r = await fetch("/api/session", { credentials: "same-origin" });
+    if (r.ok) { show("dash"); load(); } else { show("login"); $("pass").focus(); }
+  }
+
+  $("login-form").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    $("login-error").textContent = "";
+    var r = await fetch("/api/login", {
+      method: "POST", credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ passphrase: $("pass").value })
+    });
+    if (r.ok) { $("pass").value = ""; show("dash"); load(); return; }
+    var j = {}; try { j = await r.json(); } catch (_) {}
+    $("login-error").textContent = r.status === 429 ? "Too many attempts. Try again later." : (j.error === "wrong passphrase" ? "That's not it." : "Something went wrong.");
+  });
+
+  $("logout").addEventListener("click", async function () {
+    await fetch("/api/logout", { method: "POST", credentials: "same-origin" });
+    show("login");
+  });
+
+  $("device-filter").addEventListener("change", function () { state.device = this.value; render(); });
+
+  async function load() {
+    var today = new Date();
+    state.days = [];
+    for (var i = 6; i >= 0; i--) { var d = new Date(today); d.setDate(today.getDate() - i); state.days.push(ymd(d)); }
+    if (!state.selDay || state.days.indexOf(state.selDay) < 0) state.selDay = state.days[6];
+    var r = await fetch("/api/summary?from=" + state.days[0] + "&to=" + state.days[6], { credentials: "same-origin" });
+    if (r.status === 401) { show("login"); return; }
+    if (!r.ok) return;
+    state.data = await r.json();
+    renderDeviceFilter();
+    render();
+  }
+
+  function renderDeviceFilter() {
+    var sel = $("device-filter"), cur = state.device;
+    sel.textContent = "";
+    var all = el("option", null, "All devices"); all.value = "all"; sel.appendChild(all);
+    state.data.devices.forEach(function (d) { var o = el("option", null, d.name); o.value = d.id; sel.appendChild(o); });
+    sel.value = state.data.devices.some(function (d) { return d.id === cur; }) ? cur : "all";
+    state.device = sel.value;
+  }
+
+  function rows() {
+    var dev = state.device;
+    return state.data.usage.filter(function (u) { return dev === "all" || u.device_id === dev; });
+  }
+
+  function render() {
+    if (!state.data) return;
+    var devById = {};
+    state.data.devices.forEach(function (d) { devById[d.id] = d; });
+    var rs = rows();
+
+    // day totals
+    var perDay = {};
+    state.days.forEach(function (d) { perDay[d] = 0; });
+    rs.forEach(function (u) { if (u.day in perDay) perDay[u.day] += u.seconds; });
+
+    // selected day header
+    var isToday = state.selDay === state.days[6];
+    var dayLabel = isToday ? "Today" : new Date(state.selDay + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+    $("day-title").textContent = dayLabel;
+    $("day-total").textContent = fmt(perDay[state.selDay]);
+    var byPlat = {};
+    rs.forEach(function (u) {
+      if (u.day !== state.selDay) return;
+      var p = (devById[u.device_id] || {}).platform || "other";
+      byPlat[p] = (byPlat[p] || 0) + u.seconds;
+    });
+    var split = $("day-split"); split.textContent = "";
+    Object.keys(byPlat).forEach(function (p) {
+      var s = el("span"); s.appendChild(el("span", "dot " + platClass(p)));
+      s.appendChild(document.createTextNode(p.charAt(0).toUpperCase() + p.slice(1) + " " + fmt(byPlat[p])));
+      split.appendChild(s);
+    });
+
+    // week chart
+    var max = Math.max.apply(null, state.days.map(function (d) { return perDay[d]; }).concat([1]));
+    var week = $("week"); week.textContent = "";
+    state.days.forEach(function (d, i) {
+      var col = el("button", "wcol" + (d === state.selDay ? " sel" : ""));
+      col.type = "button";
+      col.setAttribute("aria-label", d + ": " + fmt(perDay[d]));
+      col.appendChild(el("div", "wval", perDay[d] ? fmt(perDay[d]) : ""));
+      var bar = el("div", "wbar"); bar.style.height = Math.max(2, (perDay[d] / max) * 110) + "px";
+      col.appendChild(bar);
+      col.appendChild(el("div", "wlab", i === 6 ? "Today" : new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short" })));
+      col.addEventListener("click", function () { state.selDay = d; render(); });
+      week.appendChild(col);
+    });
+    var tracked = state.days.filter(function (d) { return perDay[d] > 0; });
+    var sum = tracked.reduce(function (a, d) { return a + perDay[d]; }, 0);
+    $("week-avg").textContent = tracked.length ? "Daily average: " + fmt(sum / tracked.length) + " (" + tracked.length + " day" + (tracked.length > 1 ? "s" : "") + " with data)" : "";
+
+    // apps for selected day, merged across devices by name
+    var apps = {};
+    rs.forEach(function (u) {
+      if (u.day !== state.selDay) return;
+      var key = u.app_name.toLowerCase();
+      var a = apps[key] || (apps[key] = { name: u.app_name, total: 0, plat: {} });
+      var p = platClass((devById[u.device_id] || {}).platform);
+      a.total += u.seconds; a.plat[p] = (a.plat[p] || 0) + u.seconds;
+    });
+    var list = Object.keys(apps).map(function (k) { return apps[k]; })
+      .filter(function (a) { return a.total >= 30; })
+      .sort(function (a, b) { return b.total - a.total; });
+    var top = list.length ? list[0].total : 1;
+    var box = $("apps"); box.textContent = "";
+    if (!list.length) box.appendChild(el("div", "empty", "No usage recorded for this day."));
+    list.slice(0, 25).forEach(function (a) {
+      var row = el("div", "app");
+      row.appendChild(el("div", "aname", a.name));
+      row.appendChild(el("div", "atime", fmt(a.total)));
+      var bar = el("div", "abar");
+      ["android", "windows", "other"].forEach(function (p) {
+        if (!a.plat[p]) return;
+        var s = el("span", p); s.style.width = (a.plat[p] / top) * 100 + "%"; bar.appendChild(s);
+      });
+      row.appendChild(bar);
+      box.appendChild(row);
+    });
+    if (list.length > 25) box.appendChild(el("div", "note", (list.length - 25) + " more apps not shown."));
+
+    // devices
+    var now = state.data.now, dl = $("devices"); dl.textContent = "";
+    if (!state.data.devices.length) dl.appendChild(el("div", "empty", "No devices registered yet."));
+    state.data.devices.forEach(function (d) {
+      var row = el("div", "dev");
+      var left = el("div"); left.appendChild(el("span", "dot " + platClass(d.platform))); left.appendChild(document.createTextNode(d.name));
+      var staleAfter = d.platform === "android" ? 3 * 3600 : 30 * 60;
+      var stale = !d.last_seen || now - d.last_seen > staleAfter;
+      row.appendChild(left);
+      row.appendChild(el("div", stale ? "stale" : "fresh", "synced " + ago(d.last_seen, now)));
+      dl.appendChild(row);
+    });
+  }
+
+  setInterval(function () { if (!$("dash").classList.contains("hidden")) load(); }, 5 * 60 * 1000);
+  init();
+})();
+</script>
+</body>
+</html>
