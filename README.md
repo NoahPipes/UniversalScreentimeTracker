@@ -4,16 +4,30 @@ Tracks screen time on my Android phone and Windows PC and shows it on one passph
 page at **https://screentime.noahpipes.dev**, so someone else can keep me accountable.
 
 ```
- Galaxy S23 (Android app) ──┐  hourly
-                            ├──► Cloudflare Worker + D1 ──► dashboard (passphrase login)
- Windows PC (agent.ps1)  ───┘  every 10 min
+ Galaxy S23 (Android app) ──────┐  hourly: apps, websites, hours, unlocks
+ Windows PC (agent.ps1) ────────┼──► Cloudflare Worker + D1 ──► dashboard (passphrase login)
+ Chrome / Edge / Brave (ext.) ──┘  every 10 min: websites
 ```
 
 | Folder     | What it is |
 |------------|------------|
-| `worker/`  | Cloudflare Worker: the dashboard page, the login, and the upload API. Data lives in Cloudflare D1. |
-| `android/` | Kotlin app. Reads per-app foreground time with `UsageStatsManager` and uploads it hourly with WorkManager. |
+| `worker/`  | Cloudflare Worker: the Tailwind dashboard, the login, and the upload API. Data lives in Cloudflare D1. |
+| `android/` | Kotlin app. Reads per-app foreground time and unlocks with `UsageStatsManager` and uploads hourly with WorkManager. An optional accessibility service records which website each browser is on. |
 | `windows/` | PowerShell agent. Records the foreground app every 5 s (skipping idle and locked time) and uploads every 10 min. Runs hidden at logon. |
+| `browser-extension/` | Chrome/Edge/Brave extension. Records time on the active tab's website and uploads every 10 min. |
+
+## What the dashboard shows
+
+Filter by **Today / 7 days / 30 days** and by device. Everything is split into phone (blue) and PC (orange).
+
+- Total (or daily average) with the change against the previous period, and the phone/PC split
+- Phone and PC time, phone unlocks, and the busiest hour
+- Time by hour (today) or by day (7/30 days, with the average marked), plus a table view
+- Time of day: average use for each hour across the range
+- Categories (Social, Video, Games, Messaging, Productivity, Music, Shopping, Browsing), apps, and websites
+
+Websites are a breakdown of browser time, so they aren't added to the totals again.
+Only domains are recorded (`youtube.com`), never full URLs, page titles, or what you type.
 
 ## How it works
 
@@ -52,6 +66,9 @@ npm run deploy
 The passphrase is a Cloudflare secret, not part of this repo. To change it later, run
 `npx wrangler secret put PASSPHRASE` again. That also logs out everyone who is signed in.
 
+**Updating:** after pulling new changes, run `npm run migrate:remote` and then `npm run deploy`.
+Existing data is kept.
+
 ## 2. Register each device
 
 ```bash
@@ -76,6 +93,14 @@ anywhere you can read it back. If one leaks, delete that device row in D1 and re
 
 The app shows today's top apps and the last sync result so you can check it's working.
 
+**Website tracking on the phone (optional).** Android doesn't let apps see browser URLs, so this
+uses an accessibility service that reads only the address bar of Chrome, Samsung Internet, Edge,
+Brave, Firefox and DuckDuckGo. Tap **Website tracking** in the app and turn on *Screentime website
+tracking*. Because the app is sideloaded, Android 13+ greys the switch out at first: go to
+Settings → Apps → Screentime Sync → ⋮ → **Allow restricted settings**, then turn it on.
+Browsers change their layouts now and then, so if websites stop appearing, the address-bar ids in
+`SiteWatcherService.kt` may need updating.
+
 ## 4. Windows
 
 In PowerShell, from the `windows/` folder (no admin needed):
@@ -94,6 +119,20 @@ restarts itself if it stops.
 - Logs: `%LOCALAPPDATA%\ScreentimeAgent\agent.log`
 - Remove: `powershell -ExecutionPolicy Bypass -File .\uninstall.ps1`
 
+## 5. Browsers on the PC (website tracking)
+
+Register one device per browser you use, e.g. `npm run add-device -- "PC Chrome" browser`. Then in
+Chrome, Edge or Brave:
+
+1. Open `chrome://extensions` (`edge://extensions` in Edge) and turn on **Developer mode**.
+2. Click **Load unpacked** and pick the `browser-extension` folder. Keep the folder where it is;
+   the browser loads it from there.
+3. Click the extension's icon, paste that browser's token, and press **Save and sync**.
+
+It counts time only while the browser window is focused and you've been active in the last
+5 minutes. Incognito isn't tracked unless you allow the extension there. Firefox isn't supported
+(it only runs unsigned extensions until restart).
+
 ## Local development
 
 ```bash
@@ -103,6 +142,10 @@ npm run migrate:local
 npm run add-device -- "Test PC" windows --local
 npm run dev                                                     # http://localhost:8787
 ```
+
+`npm run dev` and `npm run deploy` build the Tailwind CSS first (`npm run build:css`); the
+generated `src/dashboard.css` is git-ignored. To point the extension at a local server, change
+`host_permissions` in its `manifest.json` and the server in its settings.
 
 ## API
 
@@ -116,7 +159,12 @@ npm run dev                                                     # http://localho
 
 ```json
 { "days": [ { "day": "2026-11-24",
-              "apps": [ { "id": "com.instagram.android", "name": "Instagram", "seconds": 2700 } ] } ] }
+              "apps":  [ { "id": "com.instagram.android", "name": "Instagram", "seconds": 2700 } ],
+              "sites": [ { "domain": "youtube.com", "seconds": 1200 } ],
+              "hours": [0, 0, 0, 0, 0, 0, 0, 120, 900, "… 24 entries, seconds per hour"],
+              "unlocks": 42 } ] }
 ```
 
-`day` is the device's local date and `seconds` is that app's total so far that day.
+`day` is the device's local date and every number is the running total so far that day. All
+fields except `day` are optional. Site entries that aren't a public hostname (like `localhost`)
+are skipped.

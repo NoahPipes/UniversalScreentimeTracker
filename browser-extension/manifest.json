@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Screentime Sites",
+  "version": "1.0.0",
+  "description": "Records time spent on each website (domain only) and uploads it to your screentime dashboard.",
+  "permissions": ["tabs", "idle", "alarms", "storage"],
+  "host_permissions": ["https://screentime.noahpipes.dev/*"],
+  "background": { "service_worker": "background.js" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "action": { "default_title": "Screentime Sites", "default_popup": "options.html" }
+}

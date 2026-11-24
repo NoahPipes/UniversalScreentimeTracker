@@ -5,142 +5,184 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Screentime</title>
-<style nonce="__NONCE__">
-  :root {
-    --bg: #f6f5f2; --card: #ffffff; --text: #1d1d1f; --muted: #6b6b70; --line: #e4e2dd;
-    --accent: #3b6fd8; --accent-soft: #dbe5fa; --warn: #b45309; --warn-soft: #fdf0dc; --ok: #15803d;
-    --android: #3b8a5a; --windows: #3b6fd8;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #141416; --card: #1e1e21; --text: #ececef; --muted: #9a9aa2; --line: #2e2e33;
-      --accent: #7ea2f0; --accent-soft: #26324d; --warn: #f0b467; --warn-soft: #3a2c17; --ok: #5cc784;
-      --android: #6cc292; --windows: #7ea2f0;
-    }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text);
-    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1 { font-size: 22px; margin: 0; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-top: 16px; }
-  .hidden { display: none !important; }
-  button, select, input { font: inherit; color: inherit; }
-  button { cursor: pointer; }
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .link { background: none; border: 0; color: var(--muted); padding: 4px; }
-  .link:hover { color: var(--text); }
-
-  /* login */
-  #login { max-width: 360px; margin: 18vh auto 0; text-align: center; }
-  #login p { color: var(--muted); margin: 6px 0 20px; }
-  #login input { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
-  #login button { width: 100%; margin-top: 10px; padding: 12px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; }
-  #login-error { color: var(--warn); min-height: 1.4em; margin-top: 10px; }
-
-  /* filters */
-  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
-  .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
-  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-  select.chip { padding-right: 8px; }
-
-  /* totals */
-  .total { font-size: 40px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
-  .sub { color: var(--muted); font-size: 14px; }
-  .split { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
-  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
-  .dot.android { background: var(--android); } .dot.windows { background: var(--windows); } .dot.other { background: var(--muted); }
-
-  /* week chart */
-  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 150px; }
-  .wcol { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; cursor: pointer; border: 0; background: none; padding: 0; }
-  .wbar { width: 100%; max-width: 44px; border-radius: 6px 6px 2px 2px; background: var(--accent-soft); min-height: 2px; }
-  .wcol.sel .wbar { background: var(--accent); }
-  .wval { font-size: 12px; color: var(--muted); margin-bottom: 4px; white-space: nowrap; }
-  .wlab { font-size: 12px; color: var(--muted); margin-top: 6px; }
-  .wcol.sel .wlab { color: var(--text); font-weight: 600; }
-
-  /* app list */
-  .app { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
-  .app:first-child { border-top: 0; }
-  .aname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .atime { font-variant-numeric: tabular-nums; color: var(--muted); }
-  .abar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; display: flex; }
-  .abar span { display: block; height: 100%; }
-  .abar .android { background: var(--android); } .abar .windows { background: var(--windows); } .abar .other { background: var(--muted); }
-  .empty { color: var(--muted); padding: 8px 0; }
-
-  /* devices */
-  .dev { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
-  .dev:first-child { border-top: 0; }
-  .stale { color: var(--warn); }
-  .fresh { color: var(--ok); }
-  .note { font-size: 13px; color: var(--muted); margin-top: 10px; }
-</style>
+<style nonce="__NONCE__">/*__TAILWIND__*/</style>
 </head>
-<body>
-<main>
-  <section id="login" class="hidden">
-    <h1>Screentime</h1>
-    <p>Enter the passphrase to view.</p>
-    <form id="login-form" autocomplete="off">
-      <input id="pass" type="password" placeholder="Passphrase" autocapitalize="none" required>
-      <button type="submit">View</button>
+<body class="bg-page text-ink font-sans antialiased">
+
+<!-- Login -->
+<section id="login" class="hidden min-h-screen flex items-center justify-center px-4">
+  <div class="w-full max-w-sm">
+    <div class="mx-auto mb-6 h-12 w-12 rounded-2xl bg-accent/15 flex items-center justify-center">
+      <svg viewBox="0 0 24 24" class="h-6 w-6 text-accent" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+    </div>
+    <h1 class="text-center text-2xl font-semibold tracking-tight">Screentime</h1>
+    <p class="mt-1 text-center text-ink2">Enter the passphrase to view.</p>
+    <form id="login-form" class="mt-8 space-y-3" autocomplete="off">
+      <input id="pass" type="password" placeholder="Passphrase" autocapitalize="none" required
+        class="w-full rounded-xl border border-line bg-surface px-4 py-3 text-ink placeholder:text-muted outline-none focus:ring-2 focus:ring-accent/40">
+      <button type="submit" class="w-full rounded-xl bg-accent px-4 py-3 font-semibold text-white hover:opacity-90 active:opacity-80">View</button>
     </form>
-    <div id="login-error" role="alert"></div>
-  </section>
+    <p id="login-error" role="alert" class="mt-3 min-h-[1.5rem] text-center text-sm text-bad"></p>
+  </div>
+</section>
 
-  <section id="dash" class="hidden">
-    <div class="top">
-      <h1>Screentime</h1>
-      <button class="link" id="logout">Log out</button>
+<!-- Dashboard -->
+<div id="dash" class="hidden">
+  <main class="mx-auto max-w-4xl px-4 pb-16 pt-6 sm:pt-10">
+    <header class="flex items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight">Screentime</h1>
+        <p id="subtitle" class="text-sm text-ink2"></p>
+      </div>
+      <button id="logout" class="rounded-lg px-3 py-1.5 text-sm text-ink2 hover:bg-line/60">Log out</button>
+    </header>
+
+    <!-- Filters: one row above everything they scope -->
+    <div class="mt-6 flex flex-wrap items-center gap-2">
+      <div class="inline-flex rounded-xl border border-line bg-surface p-1" role="tablist" aria-label="Date range">
+        <button data-range="today" class="range-btn rounded-lg px-3 py-1.5 text-sm font-medium">Today</button>
+        <button data-range="7" class="range-btn rounded-lg px-3 py-1.5 text-sm font-medium">7 days</button>
+        <button data-range="30" class="range-btn rounded-lg px-3 py-1.5 text-sm font-medium">30 days</button>
+      </div>
+      <select id="device-filter" aria-label="Device"
+        class="rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:ring-2 focus:ring-accent/40"></select>
     </div>
 
-    <div class="filters">
-      <select class="chip" id="device-filter" aria-label="Device"></select>
-    </div>
+    <div id="content" class="transition-opacity duration-200">
+      <!-- Hero -->
+      <section class="mt-4 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+        <p id="hero-label" class="text-sm font-medium text-ink2"></p>
+        <div class="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <span id="hero-value" class="text-5xl font-semibold tracking-tight"></span>
+          <span id="hero-delta" class="text-sm font-medium"></span>
+        </div>
+        <div id="hero-split" class="mt-5"></div>
+      </section>
 
-    <div class="card">
-      <h2 id="day-title">Today</h2>
-      <div class="total" id="day-total">–</div>
-      <div class="split sub" id="day-split"></div>
-    </div>
+      <!-- Stat tiles -->
+      <section id="tiles" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4"></section>
 
-    <div class="card">
-      <h2>Last 7 days</h2>
-      <div class="week" id="week"></div>
-      <div class="note" id="week-avg"></div>
-    </div>
+      <!-- Trend -->
+      <section class="mt-4 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="trend-title" class="font-semibold"></h2>
+          <div class="legend flex gap-4 text-sm text-ink2"></div>
+        </div>
+        <div id="trend" class="mt-4"></div>
+        <details class="mt-4 text-sm">
+          <summary class="cursor-pointer text-ink2 hover:text-ink">Show as table</summary>
+          <div class="mt-2 overflow-x-auto"><table id="trend-table" class="w-full text-left tabular-nums"></table></div>
+        </details>
+      </section>
 
-    <div class="card">
-      <h2>Apps</h2>
-      <div id="apps"></div>
-    </div>
+      <div class="mt-4 grid items-start gap-4 md:grid-cols-2">
+        <!-- Time of day -->
+        <section id="tod-card" class="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-semibold">Time of day</h2>
+            <div class="legend flex gap-4 text-sm text-ink2"></div>
+          </div>
+          <p id="tod-sub" class="text-sm text-ink2"></p>
+          <div id="tod" class="mt-4"></div>
+        </section>
 
-    <div class="card">
-      <h2>Devices</h2>
-      <div id="devices"></div>
-      <div class="note">Each device uploads on its own schedule (Android about hourly, Windows every 10 minutes while on). A device that hasn't synced in a while shows in orange.</div>
+        <!-- Categories -->
+        <section id="cats-card" class="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+          <h2 class="font-semibold">Categories</h2>
+          <p class="text-sm text-ink2">Apps grouped by what they're for.</p>
+          <div id="cats" class="mt-4 space-y-3"></div>
+        </section>
+      </div>
+
+      <div class="mt-4 grid gap-4 md:grid-cols-2">
+        <!-- Apps -->
+        <section class="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+          <h2 class="font-semibold">Apps</h2>
+          <div id="apps" class="mt-4 space-y-3"></div>
+          <button id="apps-more" class="mt-4 hidden text-sm font-medium text-accent hover:underline"></button>
+        </section>
+
+        <!-- Websites -->
+        <section class="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+          <h2 class="font-semibold">Websites</h2>
+          <p class="text-sm text-ink2">Time on each site while it was the active tab.</p>
+          <div id="sites" class="mt-4 space-y-3"></div>
+          <button id="sites-more" class="mt-4 hidden text-sm font-medium text-accent hover:underline"></button>
+        </section>
+      </div>
+
+      <!-- Devices -->
+      <section class="mt-4 rounded-2xl border border-line bg-surface p-5 sm:p-6">
+        <h2 class="font-semibold">Devices</h2>
+        <ul id="devices" class="mt-3 divide-y divide-line"></ul>
+        <p class="mt-3 text-sm text-ink2">Phone syncs about hourly; the PC and browsers every 10 minutes while they're on. A device that hasn't synced for a while is flagged.</p>
+      </section>
     </div>
-  </section>
-</main>
+  </main>
+</div>
+
+<div id="tip" role="tooltip" class="pointer-events-none fixed z-50 hidden min-w-[150px] rounded-xl border border-line bg-surface px-3 py-2 text-sm shadow-lg"></div>
 
 <script nonce="__NONCE__">
 (function () {
+  "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var state = { data: null, days: [], selDay: null, device: "all" };
+  var FETCH_DAYS = 60;
+  var state = { data: null, range: "today", device: "all", showAllApps: false, showAllSites: false };
+  try { state.range = localStorage.getItem("st_range") || "today"; } catch (_) {}
 
-  function ymd(d) {
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  // ---------- categories (by app id / name / domain) ----------
+  var CATS = [
+    { name: "Social", words: ["instagram", "facebook", "tiktok", "musically", "snapchat", "twitter", "reddit", "threads", "bereal", "pinterest", "linkedin", "tumblr", "bsky", "mastodon"],
+      domains: ["instagram.com", "facebook.com", "tiktok.com", "x.com", "twitter.com", "reddit.com", "threads.net", "pinterest.com", "linkedin.com", "tumblr.com", "bsky.app", "snapchat.com"] },
+    { name: "Video", words: ["youtube", "netflix", "twitch", "hulu", "disney", "primevideo", "amazon.avod", "hbo", "crunchyroll", "plex", "vlc", "peacock", "paramount"],
+      domains: ["youtube.com", "netflix.com", "twitch.tv", "hulu.com", "disneyplus.com", "primevideo.com", "max.com", "crunchyroll.com", "peacocktv.com", "vimeo.com"] },
+    { name: "Games", words: ["steam", "epicgames", "minecraft", "roblox", "league", "riot", "valorant", "battle.net", "genshin", "supercell", "xbox", "gamebar", "ea desktop", "game", "nintendo"],
+      domains: ["roblox.com", "chess.com", "lichess.org", "steampowered.com", "itch.io", "poki.com"] },
+    { name: "Messaging", words: ["whatsapp", "messag", "telegram", "signal", "discord", "slack", "teams", "zoom", "outlook", "gmail", "mail", "dialer", "phone", "skype"],
+      domains: ["mail.google.com", "outlook.com", "outlook.live.com", "discord.com", "web.whatsapp.com", "slack.com", "messenger.com", "teams.microsoft.com"] },
+    { name: "Productivity", words: ["code", "studio", "idea", "pycharm", "webstorm", "winword", "excel", "powerpnt", "word", "notion", "obsidian", "terminal", "powershell", "cmd", "explorer", "docs", "sheets", "drive", "calendar", "keep", "onenote", "acrobat", "figma", "claude", "chatgpt", "github", "notepad"],
+      domains: ["github.com", "stackoverflow.com", "docs.google.com", "drive.google.com", "notion.so", "claude.ai", "chatgpt.com", "figma.com", "canvas", "instructure.com", "overleaf.com", "leetcode.com", "developer.android.com", "learn.microsoft.com", "w3schools.com", "geeksforgeeks.org"] },
+    { name: "Music", words: ["spotify", "music", "soundcloud", "pandora", "tidal", "deezer", "podcast"],
+      domains: ["open.spotify.com", "music.youtube.com", "soundcloud.com", "music.apple.com"] },
+    { name: "Shopping", words: ["amazon.mshop", "ebay", "etsy", "temu", "shein", "aliexpress", "walmart", "target"],
+      domains: ["amazon.com", "ebay.com", "etsy.com", "temu.com", "shein.com", "aliexpress.com", "walmart.com", "target.com", "bestbuy.com"] },
+    { name: "Browsing", words: ["chrome", "msedge", "firefox", "brave", "opera", "sbrowser", "browser", "vivaldi", "duckduckgo"], domains: [] }
+  ];
+  var catCache = {};
+  function categoryOfApp(id, name) {
+    var key = (id + "|" + name).toLowerCase();
+    if (key in catCache) return catCache[key];
+    var hit = "Other";
+    for (var i = 0; i < CATS.length && hit === "Other"; i++) {
+      for (var j = 0; j < CATS[i].words.length; j++) {
+        if (key.indexOf(CATS[i].words[j]) >= 0) { hit = CATS[i].name; break; }
+      }
+    }
+    return (catCache[key] = hit);
   }
+  function categoryOfDomain(domain) {
+    for (var i = 0; i < CATS.length; i++) {
+      for (var j = 0; j < CATS[i].domains.length; j++) {
+        var d = CATS[i].domains[j];
+        if (domain === d || domain.slice(-(d.length + 1)) === "." + d || (d.indexOf(".") < 0 && domain.indexOf(d) >= 0)) return CATS[i].name;
+      }
+    }
+    return "Other";
+  }
+
+  // ---------- helpers ----------
+  function ymd(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function addDays(s, n) { var d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return ymd(d); }
+  function dayRange(end, n) { var out = []; for (var i = n - 1; i >= 0; i--) out.push(addDays(end, -i)); return out; }
   function fmt(sec) {
-    sec = Math.round(sec);
+    sec = Math.round(sec || 0);
     var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
     if (h > 0) return h + "h " + m + "m";
     if (m > 0) return m + "m";
     return sec > 0 ? "<1m" : "0m";
   }
+  function fmtAxis(sec) { return sec >= 3600 ? (sec / 3600) + "h" : Math.round(sec / 60) + "m"; }
   function ago(ts, now) {
     if (!ts) return "never";
     var s = now - ts;
@@ -149,53 +191,57 @@
     if (s < 86400 * 2) return Math.round(s / 3600) + " h ago";
     return Math.round(s / 86400) + " days ago";
   }
-  function platClass(p) { return p === "android" || p === "windows" ? p : "other"; }
-  function el(tag, cls, text) {
-    var e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text != null) e.textContent = text;
-    return e;
+  function hourLabel(h) { var ap = h < 12 ? "am" : "pm"; var x = h % 12 === 0 ? 12 : h % 12; return x + ap; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function group(platform) { return platform === "android" ? "phone" : "pc"; }
+  function niceStep(max) {
+    var steps = [300, 600, 900, 1800, 3600, 7200, 10800, 14400, 21600, 28800];
+    for (var i = 0; i < steps.length; i++) if (max / steps[i] <= 4) return steps[i];
+    return 43200;
   }
 
+  // ---------- auth ----------
   function show(which) {
     $("login").classList.toggle("hidden", which !== "login");
     $("dash").classList.toggle("hidden", which !== "dash");
   }
-
   async function init() {
     var r = await fetch("/api/session", { credentials: "same-origin" });
     if (r.ok) { show("dash"); load(); } else { show("login"); $("pass").focus(); }
   }
-
   $("login-form").addEventListener("submit", async function (e) {
     e.preventDefault();
     $("login-error").textContent = "";
-    var r = await fetch("/api/login", {
-      method: "POST", credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ passphrase: $("pass").value })
-    });
+    var r = await fetch("/api/login", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase: $("pass").value }) });
     if (r.ok) { $("pass").value = ""; show("dash"); load(); return; }
-    var j = {}; try { j = await r.json(); } catch (_) {}
-    $("login-error").textContent = r.status === 429 ? "Too many attempts. Try again later." : (j.error === "wrong passphrase" ? "That's not it." : "Something went wrong.");
+    $("login-error").textContent = r.status === 429 ? "Too many attempts. Try again later." : r.status === 401 ? "That's not it." : "Something went wrong.";
   });
-
   $("logout").addEventListener("click", async function () {
     await fetch("/api/logout", { method: "POST", credentials: "same-origin" });
-    show("login");
+    state.data = null; show("login");
   });
 
+  // ---------- filters ----------
+  Array.prototype.forEach.call(document.querySelectorAll(".range-btn"), function (b) {
+    b.addEventListener("click", function () {
+      state.range = b.getAttribute("data-range");
+      try { localStorage.setItem("st_range", state.range); } catch (_) {}
+      render();
+    });
+  });
   $("device-filter").addEventListener("change", function () { state.device = this.value; render(); });
+  $("apps-more").addEventListener("click", function () { state.showAllApps = !state.showAllApps; render(); });
+  $("sites-more").addEventListener("click", function () { state.showAllSites = !state.showAllSites; render(); });
 
   async function load() {
-    var today = new Date();
-    state.days = [];
-    for (var i = 6; i >= 0; i--) { var d = new Date(today); d.setDate(today.getDate() - i); state.days.push(ymd(d)); }
-    if (!state.selDay || state.days.indexOf(state.selDay) < 0) state.selDay = state.days[6];
-    var r = await fetch("/api/summary?from=" + state.days[0] + "&to=" + state.days[6], { credentials: "same-origin" });
+    var today = ymd(new Date());
+    $("content").style.opacity = state.data ? "0.6" : "1";
+    var r = await fetch("/api/summary?from=" + addDays(today, -(FETCH_DAYS - 1)) + "&to=" + today, { credentials: "same-origin" });
+    $("content").style.opacity = "1";
     if (r.status === 401) { show("login"); return; }
     if (!r.ok) return;
     state.data = await r.json();
+    state.today = today;
     renderDeviceFilter();
     render();
   }
@@ -203,104 +249,340 @@
   function renderDeviceFilter() {
     var sel = $("device-filter"), cur = state.device;
     sel.textContent = "";
-    var all = el("option", null, "All devices"); all.value = "all"; sel.appendChild(all);
-    state.data.devices.forEach(function (d) { var o = el("option", null, d.name); o.value = d.id; sel.appendChild(o); });
+    var opt = function (v, t) { var o = el("option", null, t); o.value = v; sel.appendChild(o); };
+    opt("all", "All devices");
+    state.data.devices.forEach(function (d) { opt(d.id, d.name); });
     sel.value = state.data.devices.some(function (d) { return d.id === cur; }) ? cur : "all";
     state.device = sel.value;
   }
 
-  function rows() {
-    var dev = state.device;
-    return state.data.usage.filter(function (u) { return dev === "all" || u.device_id === dev; });
+  // ---------- tooltip ----------
+  var tip = $("tip");
+  function showTip(target, title, rows, footer) {
+    tip.textContent = "";
+    tip.appendChild(el("div", "mb-1 text-xs font-medium text-ink2", title));
+    rows.forEach(function (r) {
+      var line = el("div", "flex items-center gap-2 py-0.5");
+      var key = el("span", "inline-block h-0.5 w-3 rounded " + (r.key === "phone" ? "bg-phone" : "bg-pc"));
+      line.appendChild(key);
+      line.appendChild(el("span", "font-semibold tabular-nums", fmt(r.value)));
+      line.appendChild(el("span", "text-ink2", r.label));
+      tip.appendChild(line);
+    });
+    if (footer) tip.appendChild(el("div", "mt-1 border-t border-line pt-1 text-ink2", footer));
+    tip.classList.remove("hidden");
+    var b = target.getBoundingClientRect(), t = tip.getBoundingClientRect();
+    var x = Math.min(Math.max(8, b.left + b.width / 2 - t.width / 2), window.innerWidth - t.width - 8);
+    var y = b.top - t.height - 8;
+    if (y < 8) y = b.bottom + 8;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+  function hideTip() { tip.classList.add("hidden"); }
+  window.addEventListener("scroll", hideTip, { passive: true });
+
+  // ---------- charts ----------
+  // Stacked column chart. cols: [{label, tipTitle, phone, pc}]; opts: {avg, height, labelEvery}
+  function columnChart(host, cols, opts) {
+    host.textContent = "";
+    var height = opts.height || 180;
+    var max = Math.max.apply(null, cols.map(function (c) { return c.phone + c.pc; }).concat([opts.avg || 0, 60]));
+    var step = niceStep(max), top = Math.ceil(max / step) * step;
+
+    var wrap = el("div", "flex gap-2");
+    var yAxis = el("div", "relative w-8 shrink-0 text-right text-[11px] text-muted tabular-nums");
+    yAxis.style.height = height + "px";
+    var plot = el("div", "relative flex-1");
+    plot.style.height = height + "px";
+
+    for (var v = 0; v <= top; v += step) {
+      var pct = (v / top) * 100;
+      var g = el("div", "absolute inset-x-0 border-t " + (v === 0 ? "border-axis" : "border-line"));
+      g.style.bottom = pct + "%";
+      plot.appendChild(g);
+      var lab = el("div", "absolute right-0 translate-y-1/2", v === 0 ? "0" : fmtAxis(v));
+      lab.style.bottom = pct + "%";
+      yAxis.appendChild(lab);
+    }
+
+    var bars = el("div", "absolute inset-0 flex items-end " + (cols.length > 12 ? "gap-[2px]" : "gap-1.5"));
+    cols.forEach(function (c) {
+      var hit = el("button", "group relative flex h-full flex-1 flex-col justify-end rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent/50");
+      hit.type = "button";
+      hit.setAttribute("aria-label", c.tipTitle + ": phone " + fmt(c.phone) + ", PC " + fmt(c.pc));
+      var stack = el("div", "mx-auto flex w-full max-w-[40px] flex-col justify-end gap-[2px] transition-opacity group-hover:opacity-80");
+      [["pc", c.pc], ["phone", c.phone]].forEach(function (seg, i, arr) {
+        if (seg[1] <= 0) return;
+        var s = el("div", seg[0] === "phone" ? "bg-phone" : "bg-pc");
+        s.style.height = Math.max(2, (seg[1] / top) * height - 2) + "px";
+        stack.appendChild(s);
+      });
+      if (stack.firstChild) stack.firstChild.className += " rounded-t-[4px]";
+      hit.appendChild(stack);
+      var rows = [];
+      if (c.phone > 0 || !c.pc) rows.push({ key: "phone", value: c.phone, label: "Phone" });
+      if (c.pc > 0) rows.push({ key: "pc", value: c.pc, label: "PC" });
+      var showIt = function () { showTip(hit, c.tipTitle, rows, rows.length > 1 ? "Total " + fmt(c.phone + c.pc) : null); };
+      hit.addEventListener("pointerenter", showIt);
+      hit.addEventListener("focus", showIt);
+      hit.addEventListener("pointerleave", hideTip);
+      hit.addEventListener("blur", hideTip);
+      if (opts.onClick) hit.addEventListener("click", function () { opts.onClick(c); });
+      bars.appendChild(hit);
+    });
+    plot.appendChild(bars);
+
+    if (opts.avg > 0) {
+      var avg = el("div", "pointer-events-none absolute inset-x-0 border-t border-dashed border-ink2");
+      avg.style.bottom = (opts.avg / top) * 100 + "%";
+      var al = el("span", "absolute -top-5 right-0 rounded bg-surface px-1 text-[11px] font-medium text-ink2", "avg " + fmt(opts.avg));
+      avg.appendChild(al);
+      plot.appendChild(avg);
+    }
+
+    wrap.appendChild(yAxis);
+    wrap.appendChild(plot);
+    host.appendChild(wrap);
+
+    var xs = el("div", "mt-1.5 flex pl-10 text-[11px] text-muted " + (cols.length > 12 ? "gap-[2px]" : "gap-1.5"));
+    var every = opts.labelEvery || 1;
+    cols.forEach(function (c, i) {
+      xs.appendChild(el("div", "flex-1 whitespace-nowrap text-center", i % every === 0 ? c.label : ""));
+    });
+    host.appendChild(xs);
   }
 
+  // Horizontal phone/PC bar used in ranked lists.
+  function splitBar(phone, pc, top) {
+    var bar = el("div", "flex h-2 w-full gap-[2px] overflow-hidden rounded-full bg-line/50");
+    if (phone > 0) { var a = el("div", "h-full bg-phone"); a.style.width = (phone / top) * 100 + "%"; bar.appendChild(a); }
+    if (pc > 0) { var b = el("div", "h-full bg-pc"); b.style.width = (pc / top) * 100 + "%"; bar.appendChild(b); }
+    if (bar.lastChild) bar.lastChild.className += " rounded-r-full";
+    return bar;
+  }
+
+  function rankedList(host, items, limit, tagFn, emptyText) {
+    host.textContent = "";
+    if (!items.length) { host.appendChild(el("p", "py-2 text-sm text-ink2", emptyText)); return; }
+    var top = items[0].phone + items[0].pc;
+    items.slice(0, limit).forEach(function (it) {
+      var row = el("div", "");
+      var head = el("div", "mb-1 flex items-baseline justify-between gap-3");
+      var left = el("div", "flex min-w-0 items-baseline gap-2");
+      left.appendChild(el("span", "truncate font-medium", it.name));
+      var tag = tagFn && tagFn(it);
+      if (tag) left.appendChild(el("span", "shrink-0 rounded-md border border-line px-1.5 text-[11px] text-ink2", tag));
+      head.appendChild(left);
+      head.appendChild(el("span", "shrink-0 text-sm text-ink2 tabular-nums", fmt(it.phone + it.pc)));
+      row.appendChild(head);
+      row.appendChild(splitBar(it.phone, it.pc, top));
+      row.title = "Phone " + fmt(it.phone) + " · PC " + fmt(it.pc);
+      host.appendChild(row);
+    });
+  }
+
+  function legend() {
+    Array.prototype.forEach.call(document.querySelectorAll(".legend"), function (lg) {
+      lg.textContent = "";
+      [["bg-phone", "Phone"], ["bg-pc", "PC"]].forEach(function (p) {
+        var s = el("span", "flex items-center gap-1.5");
+        s.appendChild(el("span", "inline-block h-2.5 w-2.5 rounded-sm " + p[0]));
+        s.appendChild(document.createTextNode(p[1]));
+        lg.appendChild(s);
+      });
+    });
+  }
+
+  // ---------- render ----------
   function render() {
     if (!state.data) return;
-    var devById = {};
-    state.data.devices.forEach(function (d) { devById[d.id] = d; });
-    var rs = rows();
+    var D = state.data, today = state.today;
+    var devById = {}; D.devices.forEach(function (d) { devById[d.id] = d; });
+    var pick = function (r) { return state.device === "all" || r.device_id === state.device; };
+    var grp = function (r) { return group((devById[r.device_id] || {}).platform); };
 
-    // day totals
+    Array.prototype.forEach.call(document.querySelectorAll(".range-btn"), function (b) {
+      var on = b.getAttribute("data-range") === state.range;
+      b.className = "range-btn rounded-lg px-3 py-1.5 text-sm font-medium " + (on ? "bg-accent text-white" : "text-ink2 hover:bg-line/60");
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+
+    var n = state.range === "today" ? 1 : Number(state.range);
+    var days = dayRange(today, n);
+    var prevDays = state.range === "today" ? dayRange(addDays(today, -1), 7) : dayRange(addDays(today, -n), n);
+    var inRange = {}; days.forEach(function (d) { inRange[d] = true; });
+
+    // per-day phone/pc totals
     var perDay = {};
-    state.days.forEach(function (d) { perDay[d] = 0; });
-    rs.forEach(function (u) { if (u.day in perDay) perDay[u.day] += u.seconds; });
+    D.usage.forEach(function (u) {
+      if (!pick(u)) return;
+      var e = perDay[u.day] || (perDay[u.day] = { phone: 0, pc: 0 });
+      e[grp(u)] += u.seconds;
+    });
+    var tot = function (d) { var e = perDay[d]; return e ? e.phone + e.pc : 0; };
+    var sumOver = function (list, key) { return list.reduce(function (a, d) { var e = perDay[d]; return a + (e ? (key ? e[key] : e.phone + e.pc) : 0); }, 0); };
+    var tracked = function (list) { return list.filter(function (d) { return tot(d) > 0; }); };
 
-    // selected day header
-    var isToday = state.selDay === state.days[6];
-    var dayLabel = isToday ? "Today" : new Date(state.selDay + "T12:00:00").toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
-    $("day-title").textContent = dayLabel;
-    $("day-total").textContent = fmt(perDay[state.selDay]);
-    var byPlat = {};
-    rs.forEach(function (u) {
-      if (u.day !== state.selDay) return;
-      var p = (devById[u.device_id] || {}).platform || "other";
-      byPlat[p] = (byPlat[p] || 0) + u.seconds;
-    });
-    var split = $("day-split"); split.textContent = "";
-    Object.keys(byPlat).forEach(function (p) {
-      var s = el("span"); s.appendChild(el("span", "dot " + platClass(p)));
-      s.appendChild(document.createTextNode(p.charAt(0).toUpperCase() + p.slice(1) + " " + fmt(byPlat[p])));
-      split.appendChild(s);
-    });
+    var curTracked = tracked(days), prevTracked = tracked(prevDays);
+    var curTotal = sumOver(days), curAvg = curTracked.length ? curTotal / curTracked.length : 0;
+    var prevAvg = prevTracked.length ? sumOver(prevDays) / prevTracked.length : 0;
+    var heroVal = state.range === "today" ? curTotal : curAvg;
 
-    // week chart
-    var max = Math.max.apply(null, state.days.map(function (d) { return perDay[d]; }).concat([1]));
-    var week = $("week"); week.textContent = "";
-    state.days.forEach(function (d, i) {
-      var col = el("button", "wcol" + (d === state.selDay ? " sel" : ""));
-      col.type = "button";
-      col.setAttribute("aria-label", d + ": " + fmt(perDay[d]));
-      col.appendChild(el("div", "wval", perDay[d] ? fmt(perDay[d]) : ""));
-      var bar = el("div", "wbar"); bar.style.height = Math.max(2, (perDay[d] / max) * 110) + "px";
-      col.appendChild(bar);
-      col.appendChild(el("div", "wlab", i === 6 ? "Today" : new Date(d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short" })));
-      col.addEventListener("click", function () { state.selDay = d; render(); });
-      week.appendChild(col);
-    });
-    var tracked = state.days.filter(function (d) { return perDay[d] > 0; });
-    var sum = tracked.reduce(function (a, d) { return a + perDay[d]; }, 0);
-    $("week-avg").textContent = tracked.length ? "Daily average: " + fmt(sum / tracked.length) + " (" + tracked.length + " day" + (tracked.length > 1 ? "s" : "") + " with data)" : "";
+    $("subtitle").textContent = state.range === "today"
+      ? new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })
+      : new Date(days[0] + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " – " + new Date(today + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
-    // apps for selected day, merged across devices by name
-    var apps = {};
-    rs.forEach(function (u) {
-      if (u.day !== state.selDay) return;
-      var key = u.app_name.toLowerCase();
-      var a = apps[key] || (apps[key] = { name: u.app_name, total: 0, plat: {} });
-      var p = platClass((devById[u.device_id] || {}).platform);
-      a.total += u.seconds; a.plat[p] = (a.plat[p] || 0) + u.seconds;
-    });
-    var list = Object.keys(apps).map(function (k) { return apps[k]; })
-      .filter(function (a) { return a.total >= 30; })
-      .sort(function (a, b) { return b.total - a.total; });
-    var top = list.length ? list[0].total : 1;
-    var box = $("apps"); box.textContent = "";
-    if (!list.length) box.appendChild(el("div", "empty", "No usage recorded for this day."));
-    list.slice(0, 25).forEach(function (a) {
-      var row = el("div", "app");
-      row.appendChild(el("div", "aname", a.name));
-      row.appendChild(el("div", "atime", fmt(a.total)));
-      var bar = el("div", "abar");
-      ["android", "windows", "other"].forEach(function (p) {
-        if (!a.plat[p]) return;
-        var s = el("span", p); s.style.width = (a.plat[p] / top) * 100 + "%"; bar.appendChild(s);
+    // hero
+    $("hero-label").textContent = state.range === "today" ? "Screen time today" : "Daily average · " + curTracked.length + " of " + n + " days tracked";
+    $("hero-value").textContent = fmt(heroVal);
+    var delta = $("hero-delta"); delta.textContent = "";
+    if (prevAvg > 0 && heroVal > 0) {
+      var pct = Math.round(((heroVal - prevAvg) / prevAvg) * 100);
+      var up = pct > 0;
+      delta.className = "text-sm font-medium " + (pct === 0 ? "text-ink2" : up ? "text-bad" : "text-good");
+      delta.textContent = (pct === 0 ? "● " : up ? "▲ " : "▼ ") + Math.abs(pct) + "% " + (up ? "more" : pct === 0 ? "" : "less") +
+        (state.range === "today" ? " than your 7-day average (" + fmt(prevAvg) + ")" : " than the previous " + n + " days");
+    }
+    var phoneSum = sumOver(days, "phone"), pcSum = sumOver(days, "pc");
+    var hs = $("hero-split"); hs.textContent = "";
+    if (phoneSum + pcSum > 0) {
+      var seg = el("div", "flex h-7 w-full gap-[2px] overflow-hidden rounded-[4px]");
+      [["phone", phoneSum, "bg-phone"], ["pc", pcSum, "bg-pc"]].forEach(function (p) {
+        if (p[1] <= 0) return;
+        var share = p[1] / (phoneSum + pcSum);
+        var b = el("div", "flex items-center px-2 text-xs font-semibold text-white " + p[2], share > 0.12 ? Math.round(share * 100) + "%" : "");
+        b.style.width = share * 100 + "%";
+        seg.appendChild(b);
       });
-      row.appendChild(bar);
-      box.appendChild(row);
+      hs.appendChild(seg);
+      var lg = el("div", "mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm");
+      [["bg-phone", "Phone", phoneSum], ["bg-pc", "PC", pcSum]].forEach(function (p) {
+        var s = el("span", "flex items-center gap-1.5 text-ink2");
+        s.appendChild(el("span", "inline-block h-2.5 w-2.5 rounded-sm " + p[0]));
+        s.appendChild(document.createTextNode(p[1] + " "));
+        s.appendChild(el("span", "font-semibold text-ink", fmt(state.range === "today" ? p[2] : p[2] / Math.max(1, curTracked.length))));
+        lg.appendChild(s);
+      });
+      hs.appendChild(lg);
+    }
+
+    // hourly + unlocks from day_stats
+    var hours = []; for (var h = 0; h < 24; h++) hours.push({ phone: 0, pc: 0 });
+    var hourDays = {}, unlockSum = 0, unlockDays = 0;
+    D.stats.forEach(function (s) {
+      if (!pick(s) || !inRange[s.day]) return;
+      if (s.hours) { hourDays[s.day] = true; s.hours.forEach(function (v, i) { hours[i][grp(s)] += v; }); }
+      if (s.unlocks != null) { unlockSum += s.unlocks; unlockDays++; }
     });
-    if (list.length > 25) box.appendChild(el("div", "note", (list.length - 25) + " more apps not shown."));
+    var nHourDays = Math.max(1, Object.keys(hourDays).length);
+    var busiest = -1, busiestVal = 0;
+    hours.forEach(function (x, i) { if (x.phone + x.pc > busiestVal) { busiestVal = x.phone + x.pc; busiest = i; } });
+
+    // tiles
+    var div = state.range === "today" ? 1 : Math.max(1, curTracked.length);
+    var tiles = [
+      { label: state.range === "today" ? "Phone" : "Phone per day", value: fmt(phoneSum / div) },
+      { label: state.range === "today" ? "PC" : "PC per day", value: fmt(pcSum / div) },
+      { label: state.range === "today" ? "Phone unlocks" : "Unlocks per day", value: unlockDays ? String(Math.round(unlockSum / (state.range === "today" ? 1 : unlockDays))) : "–" },
+      { label: "Busiest hour", value: busiest >= 0 ? hourLabel(busiest) + "–" + hourLabel((busiest + 1) % 24) : "–" }
+    ];
+    var tl = $("tiles"); tl.textContent = "";
+    tiles.forEach(function (t) {
+      var c = el("div", "rounded-2xl border border-line bg-surface p-4");
+      c.appendChild(el("div", "text-sm text-ink2", t.label));
+      c.appendChild(el("div", "mt-1 text-2xl font-semibold tracking-tight", t.value));
+      tl.appendChild(c);
+    });
+
+    legend();
+
+    // trend
+    var table = $("trend-table"); table.textContent = "";
+    var thead = el("tr", "text-ink2");
+    [state.range === "today" ? "Hour" : "Day", "Phone", "PC", "Total"].forEach(function (h) { thead.appendChild(el("th", "py-1 pr-4 font-medium", h)); });
+    table.appendChild(thead);
+    var cols;
+    if (state.range === "today") {
+      $("trend-title").textContent = "Today by hour";
+      cols = hours.map(function (x, i) { return { label: i % 6 === 0 ? hourLabel(i) : "", tipTitle: hourLabel(i) + " – " + hourLabel((i + 1) % 24), phone: x.phone, pc: x.pc }; });
+      columnChart($("trend"), cols, { height: 170 });
+    } else {
+      $("trend-title").textContent = "Daily screen time";
+      cols = days.map(function (d) {
+        var e = perDay[d] || { phone: 0, pc: 0 }, dt = new Date(d + "T12:00:00");
+        return {
+          day: d,
+          label: n <= 7 ? (d === today ? "Today" : dt.toLocaleDateString(undefined, { weekday: "short" })) : dt.toLocaleDateString(undefined, { month: "numeric", day: "numeric" }),
+          tipTitle: dt.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }),
+          phone: e.phone, pc: e.pc
+        };
+      });
+      columnChart($("trend"), cols, { height: 190, avg: curAvg, labelEvery: n <= 7 ? 1 : 5 });
+    }
+    cols.forEach(function (c) {
+      if (state.range === "today" && c.phone + c.pc === 0) return;
+      var tr = el("tr", "border-t border-line");
+      [c.tipTitle, fmt(c.phone), fmt(c.pc), fmt(c.phone + c.pc)].forEach(function (v) { tr.appendChild(el("td", "py-1 pr-4", v)); });
+      table.appendChild(tr);
+    });
+
+    // time of day (average across tracked days); for "today" the trend chart already shows it
+    $("tod-card").classList.toggle("hidden", state.range === "today");
+    $("cats-card").classList.toggle("md:col-span-2", state.range === "today");
+    if (state.range !== "today") {
+      $("tod-sub").textContent = "Average per hour across " + Object.keys(hourDays).length + " tracked day" + (Object.keys(hourDays).length === 1 ? "" : "s") + ".";
+      columnChart($("tod"), hours.map(function (x, i) {
+        return { label: i % 6 === 0 ? hourLabel(i) : "", tipTitle: hourLabel(i) + " – " + hourLabel((i + 1) % 24) + " (average)", phone: x.phone / nHourDays, pc: x.pc / nHourDays };
+      }), { height: 150 });
+    }
+
+    // apps & categories
+    var apps = {}, cats = {};
+    D.usage.forEach(function (u) {
+      if (!pick(u) || !inRange[u.day]) return;
+      var key = u.app_name.toLowerCase(), g = grp(u);
+      var a = apps[key] || (apps[key] = { name: u.app_name, id: u.app_id, phone: 0, pc: 0 });
+      a[g] += u.seconds;
+      var cname = categoryOfApp(u.app_id, u.app_name);
+      var c = cats[cname] || (cats[cname] = { name: cname, phone: 0, pc: 0 });
+      c[g] += u.seconds;
+    });
+    var byTotal = function (a, b) { return (b.phone + b.pc) - (a.phone + a.pc); };
+    var scale = function (x) { return { name: x.name, id: x.id, phone: x.phone / div, pc: x.pc / div }; };
+    var appList = Object.keys(apps).map(function (k) { return scale(apps[k]); }).filter(function (a) { return a.phone + a.pc >= 30; }).sort(byTotal);
+    var catList = Object.keys(cats).map(function (k) { return scale(cats[k]); }).filter(function (a) { return a.phone + a.pc >= 30; }).sort(byTotal);
+    var perDayNote = state.range === "today" ? "" : " (per day)";
+    rankedList($("cats"), catList, 9, null, "No usage recorded yet.");
+    rankedList($("apps"), appList, state.showAllApps ? 500 : 10, function (a) { return categoryOfApp(a.id, a.name); }, "No usage recorded yet.");
+    $("apps-more").classList.toggle("hidden", appList.length <= 10);
+    $("apps-more").textContent = state.showAllApps ? "Show fewer" : "Show all " + appList.length + " apps" + perDayNote;
+
+    // websites
+    var sites = {};
+    (D.sites || []).forEach(function (s) {
+      if (!pick(s) || !inRange[s.day]) return;
+      var w = sites[s.domain] || (sites[s.domain] = { name: s.domain, phone: 0, pc: 0 });
+      w[grp(s)] += s.seconds;
+    });
+    var siteList = Object.keys(sites).map(function (k) { return scale(sites[k]); }).filter(function (a) { return a.phone + a.pc >= 30; }).sort(byTotal);
+    rankedList($("sites"), siteList, state.showAllSites ? 500 : 10, function (s) { var c = categoryOfDomain(s.name); return c === "Other" ? null : c; },
+      "No website data yet. Install the browser extension on the PC, or turn on website tracking in the phone app.");
+    $("sites-more").classList.toggle("hidden", siteList.length <= 10);
+    $("sites-more").textContent = state.showAllSites ? "Show fewer" : "Show all " + siteList.length + " sites" + perDayNote;
 
     // devices
-    var now = state.data.now, dl = $("devices"); dl.textContent = "";
-    if (!state.data.devices.length) dl.appendChild(el("div", "empty", "No devices registered yet."));
-    state.data.devices.forEach(function (d) {
-      var row = el("div", "dev");
-      var left = el("div"); left.appendChild(el("span", "dot " + platClass(d.platform))); left.appendChild(document.createTextNode(d.name));
+    var dl = $("devices"); dl.textContent = "";
+    if (!D.devices.length) dl.appendChild(el("li", "py-2 text-sm text-ink2", "No devices registered yet."));
+    D.devices.forEach(function (d) {
+      var li = el("li", "flex items-center justify-between gap-3 py-2.5");
+      var left = el("div", "flex items-center gap-2.5 min-w-0");
+      left.appendChild(el("span", "inline-block h-2.5 w-2.5 shrink-0 rounded-sm " + (group(d.platform) === "phone" ? "bg-phone" : "bg-pc")));
+      left.appendChild(el("span", "truncate font-medium", d.name));
+      left.appendChild(el("span", "shrink-0 text-xs text-ink2", d.platform === "android" ? "Android" : d.platform === "windows" ? "Windows" : "Browser"));
       var staleAfter = d.platform === "android" ? 3 * 3600 : 30 * 60;
-      var stale = !d.last_seen || now - d.last_seen > staleAfter;
-      row.appendChild(left);
-      row.appendChild(el("div", stale ? "stale" : "fresh", "synced " + ago(d.last_seen, now)));
-      dl.appendChild(row);
+      var stale = !d.last_seen || D.now - d.last_seen > staleAfter;
+      var right = el("span", "shrink-0 text-sm " + (stale ? "text-warn" : "text-good"), (stale ? "⚠ Last synced " : "✓ Synced ") + ago(d.last_seen, D.now));
+      li.appendChild(left); li.appendChild(right);
+      dl.appendChild(li);
     });
   }
 

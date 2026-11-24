@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Screentime Sites</title>
+<style>
+  body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; padding: 16px; width: 340px; color: #0b0b0b; background: #fcfcfb; }
+  @media (prefers-color-scheme: dark) { body { color: #f0efec; background: #1a1a19; } input { color: #f0efec; background: #0d0d0d; border-color: #383835; } }
+  h1 { font-size: 16px; margin: 0 0 12px; }
+  label { display: block; margin: 10px 0 4px; color: #898781; font-size: 12px; }
+  input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #c3c2b7; border-radius: 8px; font: inherit; }
+  button { margin-top: 12px; padding: 8px 14px; border: 0; border-radius: 8px; background: #2a78d6; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  #status { margin-top: 12px; color: #898781; white-space: pre-line; }
+  ol { margin: 4px 0 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+  <h1>Screentime Sites</h1>
+  <label for="server">Server</label>
+  <input id="server" type="url">
+  <label for="token">Device token</label>
+  <input id="token" type="password" placeholder="st_…">
+  <button id="save">Save and sync</button>
+  <div id="status"></div>
+  <script src="options.js"></script>
+</body>
+</html>

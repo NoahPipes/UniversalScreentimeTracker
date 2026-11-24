@@ -90,7 +90,9 @@ $Config = Get-Content $ConfigPath -Raw | ConvertFrom-Json
 $Server = $Config.server.TrimEnd('/')
 $Token  = $Config.token
 
-# $State: @{ days = @{ 'yyyy-MM-dd' = @{ exeName = @{ name = '...'; seconds = 123.0 } } }; lastSyncedDay = '...' }
+# $State: @{ days = @{ 'yyyy-MM-dd' = @{ apps = @{ exeName = @{ name; seconds } }; hours = double[24] } }; lastSyncedDay }
+function New-Day { return @{ apps = @{}; hours = (New-Object double[] 24) } }
+
 function Load-State {
     $s = @{ days = @{}; lastSyncedDay = $null }
     if (Test-Path $StatePath) {
@@ -98,11 +100,16 @@ function Load-State {
             $raw = Get-Content $StatePath -Raw | ConvertFrom-Json
             $s.lastSyncedDay = $raw.lastSyncedDay
             foreach ($d in $raw.days.PSObject.Properties) {
-                $apps = @{}
-                foreach ($a in $d.Value.PSObject.Properties) {
-                    $apps[$a.Name] = @{ name = [string]$a.Value.name; seconds = [double]$a.Value.seconds }
+                $day = New-Day
+                if ($d.Value.apps) {
+                    foreach ($a in $d.Value.apps.PSObject.Properties) {
+                        $day.apps[$a.Name] = @{ name = [string]$a.Value.name; seconds = [double]$a.Value.seconds }
+                    }
                 }
-                $s.days[$d.Name] = $apps
+                if ($d.Value.hours -and @($d.Value.hours).Count -eq 24) {
+                    for ($i = 0; $i -lt 24; $i++) { $day.hours[$i] = [double]$d.Value.hours[$i] }
+                }
+                $s.days[$d.Name] = $day
             }
         } catch { Write-Log "could not read state, starting fresh: $_" }
     }
@@ -141,9 +148,11 @@ function Add-ForegroundTime([double]$seconds) {
     $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue
     if (-not $proc -or $IgnoredProcs -contains $proc.ProcessName) { return }
 
-    $day = (Get-Date).ToString('yyyy-MM-dd')
-    if (-not $State.days.ContainsKey($day)) { $State.days[$day] = @{} }
-    $apps = $State.days[$day]
+    $now = Get-Date
+    $day = $now.ToString('yyyy-MM-dd')
+    if (-not $State.days.ContainsKey($day)) { $State.days[$day] = New-Day }
+    $State.days[$day].hours[$now.Hour] += $seconds
+    $apps = $State.days[$day].apps
     $id = $proc.ProcessName.ToLowerInvariant()
     if (-not $apps.ContainsKey($id)) { $apps[$id] = @{ name = (Get-FriendlyName $proc); seconds = 0.0 } }
     $apps[$id].seconds += $seconds
@@ -161,13 +170,15 @@ function Sync-Usage {
     $days = New-Object System.Collections.Generic.List[object]
     foreach ($d in $sendDays) {
         $apps = New-Object System.Collections.Generic.List[object]
+        $hours = New-Object int[] 24
         if ($State.days.ContainsKey($d)) {
-            foreach ($kv in $State.days[$d].GetEnumerator()) {
+            foreach ($kv in $State.days[$d].apps.GetEnumerator()) {
                 $sec = [math]::Round($kv.Value.seconds)
                 if ($sec -ge 1) { $apps.Add(@{ id = $kv.Key; name = $kv.Value.name; seconds = [int]$sec }) }
             }
+            for ($i = 0; $i -lt 24; $i++) { $hours[$i] = [int][math]::Min(3600, [math]::Round($State.days[$d].hours[$i])) }
         }
-        $days.Add(@{ day = $d; apps = $apps.ToArray() })
+        $days.Add(@{ day = $d; apps = $apps.ToArray(); hours = $hours })
     }
     $body = ConvertTo-Json -InputObject @{ days = $days.ToArray() } -Depth 6 -Compress
 

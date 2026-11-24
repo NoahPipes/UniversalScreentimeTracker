@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Colors are RGB channels so Tailwind opacity modifiers work. Chart palette: validated categorical slots 1 (blue = phone) and 2 (orange = PC), light and dark. */
+:root {
+  color-scheme: light;
+  --page: 249 249 247; --surface: 252 252 251; --ink: 11 11 11; --ink-2: 82 81 78; --muted: 137 135 129;
+  --line: 225 224 217; --axis: 195 194 183;
+  --phone: 42 120 214; --pc: 235 104 52;
+  --good: 0 99 0; --bad: 208 59 59; --warn: 178 107 0; --accent: 42 120 214;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: 13 13 13; --surface: 26 26 25; --ink: 240 239 236; --ink-2: 195 194 183; --muted: 137 135 129;
+    --line: 44 44 42; --axis: 56 56 53;
+    --phone: 57 135 229; --pc: 217 89 38;
+    --good: 12 163 12; --bad: 230 103 103; --warn: 250 178 25; --accent: 57 135 229;
+  }
+}

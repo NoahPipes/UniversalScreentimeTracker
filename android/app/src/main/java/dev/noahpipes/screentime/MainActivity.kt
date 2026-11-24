@@ -69,6 +69,11 @@ class MainActivity : Activity() {
         root.addView(button("Grant usage access") {
             startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
         })
+        root.addView(button("Website tracking (optional)") {
+            // Sideloaded apps on Android 13+: if the switch is greyed out, go to App info > ⋮ >
+            // "Allow restricted settings" first.
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        })
         root.addView(button("Battery: set to Unrestricted") {
             // Opens this app's settings page; choose Battery > Unrestricted so hourly syncs keep running.
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
@@ -93,6 +98,7 @@ class MainActivity : Activity() {
         val last = prefs.lastSync
         status.text = buildString {
             append(if (access) "Usage access: on" else "Usage access: OFF (tap the button below)")
+            append(if (Permissions.hasSiteTracking(this@MainActivity)) "\nWebsite tracking: on" else "\nWebsite tracking: off")
             append("\nLast sync: ")
             append(if (last == 0L) "never" else DateUtils.getRelativeTimeSpanString(last))
             if (prefs.lastResult.isNotBlank()) append(" (${prefs.lastResult})")
@@ -104,11 +110,15 @@ class MainActivity : Activity() {
         }
         preview.visibility = View.VISIBLE
         Thread {
-            val apps = UsageCollector(this).collect(LocalDate.now())
-            val total = apps.sumOf { it.seconds }
+            val usage = UsageCollector(this).collect(LocalDate.now())
+            val total = usage.apps.sumOf { it.seconds }
             val text = buildString {
-                append("Today on this phone: ${fmt(total)}\n\n")
-                apps.take(10).forEach { append("${it.label}: ${fmt(it.seconds)}\n") }
+                append("Today on this phone: ${fmt(total)} · ${usage.unlocks} unlocks\n\n")
+                usage.apps.take(10).forEach { append("${it.label}: ${fmt(it.seconds)}\n") }
+                if (usage.sites.isNotEmpty()) {
+                    append("\nWebsites:\n")
+                    usage.sites.sortedByDescending { it.seconds }.take(5).forEach { append("${it.domain}: ${fmt(it.seconds)}\n") }
+                }
             }
             runOnUiThread { preview.text = text }
         }.start()

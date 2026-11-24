@@ -10,3 +10,4 @@ android/local.properties
 android/.idea/
 *.apk
 *.iml
+worker/src/dashboard.css

@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.cjs -i src/styles.css -o src/dashboard.css --minify",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "migrate:local": "wrangler d1 migrations apply screentime --local",
@@ -10,6 +11,7 @@
     "add-device": "node scripts/add-device.mjs"
   },
   "devDependencies": {
-    "wrangler": "^4.0.0"
+    "wrangler": "^4.0.0",
+    "tailwindcss": "3.4.17"
   }
 }

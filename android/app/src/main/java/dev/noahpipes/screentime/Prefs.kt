@@ -29,6 +29,14 @@ class Prefs(context: Context) {
 }
 
 object Permissions {
+    fun hasSiteTracking(context: Context): Boolean {
+        val enabled = android.provider.Settings.Secure.getString(
+            context.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ) ?: return false
+        val me = android.content.ComponentName(context, SiteWatcherService::class.java)
+        return enabled.split(':').any { android.content.ComponentName.unflattenFromString(it) == me }
+    }
+
     fun hasUsageAccess(context: Context): Boolean {
         val ops = context.getSystemService(AppOpsManager::class.java)
         val mode = ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)

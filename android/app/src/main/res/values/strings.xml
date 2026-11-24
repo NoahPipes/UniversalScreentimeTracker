@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="site_watcher_label">Screentime website tracking</string>
+    <string name="site_watcher_description">Reads only the address bar of supported browsers (Chrome, Samsung Internet, Edge, Brave, Firefox, DuckDuckGo) to record which website domain is open, so time per website can appear on your screentime dashboard. It does not read page content, what you type, or any other app.</string>
+</resources>

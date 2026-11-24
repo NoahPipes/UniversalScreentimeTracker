@@ -1,6 +1,7 @@
 // Registers a device and prints its upload token (shown once; only a hash is stored).
 //
 //   npm run add-device -- "Galaxy S23" android            # production database
+//   npm run add-device -- "PC Chrome" browser             # browser extension
 //   npm run add-device -- "Desktop PC" windows --local    # local dev database
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
@@ -10,8 +11,8 @@ const args = process.argv.slice(2);
 const local = args.includes("--local");
 const [name, platform] = args.filter((a) => !a.startsWith("--"));
 
-if (!name || !["android", "windows"].includes(platform)) {
-  console.error('Usage: npm run add-device -- "<device name>" <android|windows> [--local]');
+if (!name || !["android", "windows", "browser"].includes(platform)) {
+  console.error('Usage: npm run add-device -- "<device name>" <android|windows|browser> [--local]');
   process.exit(1);
 }
 

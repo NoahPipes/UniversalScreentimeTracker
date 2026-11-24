@@ -34,12 +34,21 @@ class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, p
         val today = LocalDate.now()
         val days = JSONArray()
         for (day in listOf(today.minusDays(1), today)) {
+            val usage = collector.collect(day)
             val apps = JSONArray()
-            collector.collect(day).forEach {
+            usage.apps.forEach {
                 apps.put(JSONObject().put("id", it.packageName).put("name", it.label).put("seconds", it.seconds))
             }
-            days.put(JSONObject().put("day", day.toString()).put("apps", apps))
+            val sites = JSONArray()
+            usage.sites.forEach { sites.put(JSONObject().put("domain", it.domain).put("seconds", it.seconds)) }
+            val hours = JSONArray()
+            usage.hours.forEach { hours.put(it) }
+            days.put(
+                JSONObject().put("day", day.toString()).put("apps", apps).put("sites", sites)
+                    .put("hours", hours).put("unlocks", usage.unlocks)
+            )
         }
+        SiteLog(applicationContext).prune(3 * 24 * 3600_000L)
         val body = JSONObject().put("days", days).toString().toByteArray(Charsets.UTF_8)
 
         return try {

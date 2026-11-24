@@ -14,9 +14,14 @@ database_name = "screentime"
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 migrations_dir = "migrations"
 
+# Builds src/dashboard.css with Tailwind before every `wrangler dev` / `wrangler deploy`.
+[build]
+command = "npm run build:css"
+watch_dir = "src"
+
 [[rules]]
 type = "Text"
-globs = ["**/*.html"]
+globs = ["**/*.html", "**/*.css"]
 fallthrough = true
 
 # Secrets (set with `npx wrangler secret put <NAME>`, never commit them):
