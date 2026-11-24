@@ -18,6 +18,14 @@ $Root = Join-Path $env:LOCALAPPDATA 'ScreentimeAgent'
 $TaskName = 'ScreentimeAgent'
 New-Item -ItemType Directory -Path $Root -Force | Out-Null
 
+# Re-running this to update: stop the agent that's running now so the new one replaces it.
+if (Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue) {
+    Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+}
+Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" |
+    Where-Object { $_.CommandLine -like '*ScreentimeAgent\agent.ps1*' } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+
 Copy-Item (Join-Path $PSScriptRoot 'agent.ps1') (Join-Path $Root 'agent.ps1') -Force
 @{ server = $Server.TrimEnd('/'); token = $Token.Trim() } | ConvertTo-Json | Set-Content (Join-Path $Root 'config.json') -Encoding UTF8
 

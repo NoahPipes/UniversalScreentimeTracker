@@ -32,9 +32,17 @@ function Write-Log([string]$msg) {
     } catch { }
 }
 
+# Any error that would otherwise kill the agent silently (hidden window, no console) gets logged.
+trap {
+    Write-Log "FATAL: $($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))"
+    exit 1
+}
+
+Write-Log "launching (pid $PID)"
+
 # Only one copy per user session.
 $mutex = New-Object System.Threading.Mutex($false, 'Local\ScreentimeAgent')
-if (-not $mutex.WaitOne(0)) { exit 0 }
+if (-not $mutex.WaitOne(0)) { Write-Log "another agent is already running, exiting"; exit 0 }
 
 Add-Type -TypeDefinition @'
 using System;
@@ -187,8 +195,11 @@ function Sync-Usage {
             -Headers @{ Authorization = "Bearer $Token" } -ContentType 'application/json; charset=utf-8' `
             -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) | Out-Null
         $State.lastSyncedDay = $today
+        Write-Log "synced ($($apps.Count) apps)"
+        return $true
     } catch {
         Write-Log "upload failed: $($_.Exception.Message)"
+        return $false
     }
 }
 
@@ -215,7 +226,13 @@ while ($true) {
     if ($now - $lastSync -ge $SyncEvery) {
         $lastSync = $now
         $lastSave = $now
-        try { Prune-State; Sync-Usage; Save-State } catch { Write-Log "sync error: $_" }
+        try {
+            Prune-State
+            $ok = Sync-Usage
+            Save-State
+            # Network often isn't up yet right after logon or wake: retry in 30 s instead of waiting 10 min.
+            if (-not $ok) { $lastSync = $now - $SyncEvery + [TimeSpan]::FromSeconds(30) }
+        } catch { Write-Log "sync error: $_" }
     } elseif ($now - $lastSave -ge $SaveEvery) {
         # Save locally every minute so a shutdown loses at most a minute of tracking.
         $lastSave = $now

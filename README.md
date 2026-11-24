@@ -117,6 +117,9 @@ restarts itself if it stops.
   for 5 minutes, or with the screen locked, is not counted. (So a video watched without touching
   anything stops counting after 5 minutes.)
 - Logs: `%LOCALAPPDATA%\ScreentimeAgent\agent.log`
+- Check on it: `powershell -ExecutionPolicy Bypass -File .\status.ps1` shows whether the task is
+  installed, the agent is running, the server is reachable, and the last log lines.
+- Update: pull the repo and run `install.ps1` again with the same token; it stops the old agent first.
 - Remove: `powershell -ExecutionPolicy Bypass -File .\uninstall.ps1`
 
 ## 5. Browsers on the PC (website tracking)
