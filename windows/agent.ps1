@@ -9,6 +9,10 @@
   Installed by install.ps1 as a per-user scheduled task that starts hidden at logon.
 #>
 
+# Run it by hand with -Console to see what it's doing (and any error) in the window:
+#   powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\ScreentimeAgent\agent.ps1" -Console
+param([switch]$Console)
+
 $ErrorActionPreference = 'Stop'
 
 $Root       = Join-Path $env:LOCALAPPDATA 'ScreentimeAgent'
@@ -23,12 +27,16 @@ $SaveEvery      = [TimeSpan]::FromMinutes(1)
 $KeepDays       = 3
 $IgnoredProcs   = @('LockApp', 'Idle', 'ScreenClippingHost')
 
+if (-not (Test-Path $Root)) { New-Item -ItemType Directory -Path $Root -Force | Out-Null }
+
 function Write-Log([string]$msg) {
+    $line = "{0:yyyy-MM-dd HH:mm:ss}  {1}" -f (Get-Date), $msg
+    if ($Console) { Write-Host $line }
     try {
         if ((Test-Path $LogPath) -and (Get-Item $LogPath).Length -gt 512KB) {
             Move-Item $LogPath "$LogPath.old" -Force
         }
-        Add-Content -Path $LogPath -Value ("{0:yyyy-MM-dd HH:mm:ss}  {1}" -f (Get-Date), $msg)
+        Add-Content -Path $LogPath -Value $line
     } catch { }
 }
 
@@ -213,15 +221,30 @@ $clock = [System.Diagnostics.Stopwatch]::StartNew()
 $lastTick = $clock.Elapsed
 $lastSync = [TimeSpan]::Zero - $SyncEvery   # sync soon after start
 $lastSave = [TimeSpan]::Zero
+$tick = 0
+if ($Console) { Write-Host 'Console mode: showing what the agent sees every 30 s. Press Ctrl+C to stop.' }
 
 while ($true) {
     Start-Sleep -Seconds $TickSeconds
+    $tick++
     $now = $clock.Elapsed
     # Cap each step so time spent asleep/hibernated is never counted.
     $step = [math]::Min(($now - $lastTick).TotalSeconds, $TickSeconds * 2)
     $lastTick = $now
 
     try { Add-ForegroundTime $step } catch { Write-Log "track error: $_" }
+
+    if ($Console -and ($tick % 6 -eq 0)) {
+        $fg = $null
+        $fgPid = [StNative]::ForegroundPid()
+        if ($fgPid -ne 0) { $fg = Get-Process -Id $fgPid -ErrorAction SilentlyContinue }
+        $k = (Get-Date).ToString('yyyy-MM-dd')
+        $trackedToday = 0
+        if ($State.days.ContainsKey($k)) { foreach ($a in $State.days[$k].apps.Values) { $trackedToday += $a.seconds } }
+        $fgName = '(none)'
+        if ($fg) { $fgName = $fg.ProcessName }
+        Write-Host ("  foreground: {0}   idle: {1}s   tracked today: {2} min" -f $fgName, [int]([StNative]::IdleMs() / 1000), [int]($trackedToday / 60))
+    }
 
     if ($now - $lastSync -ge $SyncEvery) {
         $lastSync = $now

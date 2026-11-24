@@ -117,6 +117,11 @@ restarts itself if it stops.
   for 5 minutes, or with the screen locked, is not counted. (So a video watched without touching
   anything stops counting after 5 minutes.)
 - Logs: `%LOCALAPPDATA%\ScreentimeAgent\agent.log`
+- The installer waits up to 30 seconds for the agent to start and prints whether it did. If it
+  doesn't, it tries a plainer hidden launch, and if that fails it shows the error.
+- See what the agent sees (foreground app, idle time, minutes tracked) and any error, in the window:
+  `powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\ScreentimeAgent\agent.ps1" -Console`
+  (close the scheduled one first with `Stop-ScheduledTask ScreentimeAgent`).
 - Check on it: `powershell -ExecutionPolicy Bypass -File .\status.ps1` shows whether the task is
   installed, the agent is running, the server is reachable, and the last log lines.
 - Update: pull the repo and run `install.ps1` again with the same token; it stops the old agent first.
