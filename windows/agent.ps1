@@ -107,7 +107,9 @@ $Server = $Config.server.TrimEnd('/')
 $Token  = $Config.token
 
 # $State: @{ days = @{ 'yyyy-MM-dd' = @{ apps = @{ exeName = @{ name; seconds } }; hours = double[24] } }; lastSyncedDay }
-function New-Day { return @{ apps = @{}; hours = (New-Object double[] 24) } }
+# Use [type[]]::new() for arrays that get serialized: PowerShell 5.1 turns a New-Object array
+# into {"value":[...],"Count":24} in ConvertTo-Json, which the server rejects.
+function New-Day { return @{ apps = @{}; hours = [double[]]::new(24) } }
 
 function Load-State {
     $s = @{ days = @{}; lastSyncedDay = $null }
@@ -122,8 +124,10 @@ function Load-State {
                         $day.apps[$a.Name] = @{ name = [string]$a.Value.name; seconds = [double]$a.Value.seconds }
                     }
                 }
-                if ($d.Value.hours -and @($d.Value.hours).Count -eq 24) {
-                    for ($i = 0; $i -lt 24; $i++) { $day.hours[$i] = [double]$d.Value.hours[$i] }
+                $hours = $d.Value.hours
+                if ($hours.value) { $hours = $hours.value }   # wrapped form saved by older versions
+                if ($hours -and @($hours).Count -eq 24) {
+                    for ($i = 0; $i -lt 24; $i++) { $day.hours[$i] = [double]$hours[$i] }
                 }
                 $s.days[$d.Name] = $day
             }
@@ -186,7 +190,7 @@ function Sync-Usage {
     $days = New-Object System.Collections.Generic.List[object]
     foreach ($d in $sendDays) {
         $apps = New-Object System.Collections.Generic.List[object]
-        $hours = New-Object int[] 24
+        $hours = [int[]]::new(24)
         if ($State.days.ContainsKey($d)) {
             foreach ($kv in $State.days[$d].apps.GetEnumerator()) {
                 $sec = [math]::Round($kv.Value.seconds)
@@ -206,7 +210,14 @@ function Sync-Usage {
         Write-Log "synced ($($apps.Count) apps)"
         return $true
     } catch {
-        Write-Log "upload failed: $($_.Exception.Message)"
+        # ErrorDetails holds the response body, e.g. {"error":"hours must have 24 entries"}.
+        $detail = ''
+        if ($_.ErrorDetails -and $_.ErrorDetails.Message) {
+            $detail = ($_.ErrorDetails.Message -replace '\s+', ' ').Trim()
+            if ($detail.Length -gt 300) { $detail = $detail.Substring(0, 300) + '...' }
+            $detail = " - server said: $detail"
+        }
+        Write-Log "upload failed: $($_.Exception.Message)$detail"
         return $false
     }
 }
